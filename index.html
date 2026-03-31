@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Ishita...!!!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@300;400&family=Dancing+Script&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --deep-purple: #0f051a;
+            --cake-color: #fdf5e6;
+            --frosting: #ffebcd;
+            --gift-color: #e63946;
+        }
+        /* Smooth scrolling for Android */
+        body {
+            -webkit-overflow-scrolling: touch;
+        }
+        body, html {
+            /* margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            overflow: hidden; */
+            margin: 0;
+            padding: 0;
+            top:0;
+            width: 100%;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y:scroll;
+            background-color: var(--deep-purple);
+            font-family: 'Montserrat', sans-serif;
+            color: white;
+        }
+
+        canvas { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+        /* --- Scene Management --- */
+        .scene {
+            position: absolute;
+            width: 100%;
+            min-height: 100vh;
+            padding: 40px 20px;
+            box-sizing: border-box;
+             top: 0; left: 0;
+              overflow-y: auto;
+            width: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+            opacity: 0; visibility: hidden;
+            transition: opacity 1.2s ease;
+            z-index: 2; padding: 20px; box-sizing: border-box;
+        }
+        .active { opacity: 1; visibility: visible; }
+
+        /* --- Typography --- */
+        .script-font { font-family: 'Great Vibes', cursive; font-size: 4.5rem; color: var(--gold); margin: 10px 0; text-shadow: 0 0 20px rgba(212, 175, 55, 0.4); }
+        .cinematic-title { font-size: 1.5rem; letter-spacing: 5px; font-weight: 300; text-transform: uppercase; color: var(--gold); }
+
+        /* --- Photo Gallery --- */
+        .gallery-container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; max-width: 900px; padding: 20px; }
+        .polaroid {
+            background: white; padding: 10px 10px 20px 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: 0.8s all cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0; transform: translateY(50px) scale(0.8);
+        }
+        .polaroid img { width: 150px; height: 190px; object-fit: cover; border: 1px solid #eee; }
+        .polaroid.show { opacity: 1; transform: translateY(0) scale(1) rotate(var(--r)); }
+
+        /* --- Video & Controls --- */
+        .video-wrapper {
+            width: 90%; max-width: 750px;
+            aspect-ratio: 16 / 14;
+            background: #000;
+            border: 2px solid var(--gold);
+            box-shadow: 0 0 50px rgba(212, 175, 55, 0.3);
+            position: relative; overflow: hidden;
+            border-radius: 8px;
+        }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        
+        .video-controls {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: rgba(0,0,0,0.7); display: flex; align-items: center;
+            padding: 10px; box-sizing: border-box; gap: 10px;
+        }
+        .progress-bar { flex-grow: 1; height: 5px; background: #444; position: relative; border-radius: 5px; }
+        #progress-fill { height: 100%; background: var(--gold); width: 0%; border-radius: 5px; }
+        #video-time { font-size: 0.8rem; color: var(--gold); min-width: 85px; font-family: monospace; }
+
+        #video-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center;
+            z-index: 10; cursor: pointer;
+        }
+
+        /* --- 3-Tier Cake --- */
+        .cake-container { position: relative; width: 260px; height: 300px; margin-top: 20px; cursor: pointer; }
+        .tier { position: absolute; left: 50%; transform: translateX(-50%); background: var(--cake-color); border-radius: 15px 15px 0 0; }
+        .tier-1 { width: 240px; height: 90px; bottom: 0; z-index: 1; box-shadow: inset 0 -15px 0 rgba(0,0,0,0.05); }
+        .tier-2 { width: 170px; height: 75px; bottom: 90px; z-index: 2; box-shadow: inset 0 -15px 0 rgba(0,0,0,0.05); }
+        .tier-3 { width: 100px; height: 55px; bottom: 165px; z-index: 3; box-shadow: inset 0 -15px 0 rgba(0,0,0,0.05); }
+        .tier::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 22px; background: var(--frosting); border-radius: 15px 15px 20px 20px; }
+        
+        .candle { position: absolute; bottom: 220px; left: 50%; width: 14px; height: 45px; background: #ff6b6b; transform: translateX(-50%); border-radius: 4px; z-index: 4; }
+        .flame {
+            position: absolute; bottom: 110%; left: 50%; width: 22px; height: 32px;
+            background: radial-gradient(#fff, #ffca28, #ff9100); border-radius: 50% 50% 20% 20%;
+            transform: translateX(-50%); box-shadow: 0 0 30px #ffca28, 0 0 60px #ff9100;
+            animation: flicker 0.1s infinite alternate;
+        }
+        .flame.out { opacity: 0; scale: 0; transition: 0.4s; }
+
+        /* --- Buttons & Gift --- */
+        .glow-btn {
+            background: none; border: 1px solid var(--gold); color: var(--gold);
+            padding: 15px 40px; border-radius: 50px; cursor: pointer;
+            font-size: 1rem; letter-spacing: 2px; transition: 0.5s;
+            animation: pulse 2s infinite; margin-top: 30px;
+        }
+        .gift-container { position: relative; width: 140px; height: 140px; cursor: pointer; margin-top: 20px; }
+        .gift-box { width: 100%; height: 100%; background: var(--gift-color); border-radius: 10px; position: relative; }
+        .gift-box::before { content: ''; position: absolute; width: 20%; height: 100%; background: #fff; left: 40%; }
+
+        .smoke-p { position: absolute; background: rgba(255,255,255,0.7); border-radius: 50%; pointer-events: none; filter: blur(12px); opacity: 0; }
+        
+        @keyframes flicker { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.1); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .shake { animation: shake 0.5s infinite; }
+        @keyframes shake { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } }
+        /* ---------- RESPONSIVENESS ---------- */
+
+/* Tablets */
+@media (max-width: 1024px) {
+    .script-font {
+        font-size: 3.5rem;
+    }
+
+    .cinematic-title {
+        font-size: 1.2rem;
+        letter-spacing: 3px;
+    }
+
+    .gallery-container {
+        gap: 15px;
+    }
+
+    .polaroid img {
+        width: 130px;
+        height: 170px;
+    }
+}
+
+/* Mobile Devices */
+@media (max-width: 768px) {
+
+    body, html {
+        overflow-x: hidden;
+    }
+
+    .script-font {
+        font-size: 2.5rem;
+    }
+
+    .cinematic-title {
+        font-size: 1rem;
+        letter-spacing: 2px;
+        padding: 0 10px;
+    }
+
+    #typewriter {
+        font-size: 1rem !important;
+        padding: 0 15px;
+    }
+
+    /* Gallery fix */
+    .gallery-container {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .polaroid {
+        width: 80%;
+    }
+
+    .polaroid img {
+        width: 100%;
+        height: auto;
+    }
+
+    /* Video */
+    .video-wrapper {
+        width: 95%;
+        aspect-ratio: 16 / 10;
+    }
+
+    .video-controls {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    #video-time {
+        font-size: 0.7rem;
+    }
+
+    /* Buttons */
+    .glow-btn {
+        padding: 12px 25px;
+        font-size: 0.9rem;
+    }
+
+    /* Cake */
+    .cake-container {
+        transform: scale(0.8);
+    }
+
+    /* Gift */
+    .gift-container {
+        width: 110px;
+        height: 110px;
+    }
+}
+
+/* Small Phones */
+@media (max-width: 480px) {
+
+    .script-font {
+        font-size: 2rem;
+    }
+
+    .cinematic-title {
+        font-size: 0.9rem;
+        letter-spacing: 1px;
+    }
+
+    #typewriter {
+        font-size: 0.9rem !important;
+    }
+
+    .cake-container {
+        transform: scale(0.7);
+    }
+
+    .glow-btn {
+        font-size: 0.8rem;
+        padding: 10px 20px;
+    }
+}
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+
+    <audio id="bgMusic" loop>
+        <source src="" type="audio/mpeg">
+    </audio>
+
+    <div id="scene-1" class="scene active">
+        <h2 class="cinematic-title">A special story is about to begin...<br>Happy Birthday...! to the one who makes every moment special.</h2>
+        <button class="glow-btn" onclick="startExperience()">Start the Birthday Surprise </button>
+    </div>
+
+    <div id="scene-2" class="scene">
+        <h1 class="script-font">To My Dearest Friend</h1>
+        <div id="typewriter" style="font-size: 1.4rem; line-height: 1.6; max-width: 700px;"></div>
+    </div>
+
+    <div id="scene-3" class="scene">
+        <h2 class="cinematic-title">Our Best Moments</h2>
+        <div class="gallery-container" id="gallery"></div>
+    </div>
+
+    <div id="scene-4" class="scene">
+        <h2 class="cinematic-title" style="margin-bottom: 20px;">Memories We Shared...!!!</h2>
+        <div class="video-wrapper">
+            <div id="video-overlay" onclick="playVideo()">
+                <div class="glow-btn">▶ Watch Montage</div>
+            </div>
+            <video id="birthdayVideo" preload="auto">
+                <source src="vid1.mp4" type="video/mp4">
+            </video>
+            <div class="video-controls">
+                <div class="progress-bar"><div id="progress-fill"></div></div>
+                <div id="video-time">0:00 / 1:23</div>
+            </div>
+        </div>
+        <button class="glow-btn" id="next-from-vid" style="display:none;" onclick="transition(4)">One Last Surprise ✨</button>
+    </div>
+
+    <div id="scene-5" class="scene">
+        <h2 class="cinematic-title">A Gift for You</h2>
+        <div class="gift-container shake" id="gift" onclick="openGift()">
+            <div class="gift-box"></div>
+        </div>
+        <p id="gift-hint" style="margin-top: 20px; color: var(--gold);">CLICK 3 TIMES TO UNWRAP</p>
+        <div id="hidden-letter" style="display: none; max-width: 600px; font-style: italic; line-height: 1.8;">
+            <p>"Behind you (All your memories) <br><br> Before you (All your happiness) <br><br> Around you (All who loves you) <br><br> Within you (A peaceful heart)"</p>
+            <button class="glow-btn" onclick="transition(5)">Make a Wish...(For real)</button>
+        </div>
+    </div>
+
+    <div id="scene-6" class="scene">
+        <div id="wish-box">
+            <h1 class="script-font" style="font-size: 3rem;">Make a Wish</h1>
+            <div class="cake-container" onclick="blowCandle()">
+                <div class="tier tier-1"></div>
+                <div class="tier tier-2"></div>
+                <div class="tier tier-3"></div>
+                <div class="candle"><div class="flame" id="flame"></div></div>
+            </div>
+            <p style="margin-top: 20px; color: var(--gold); letter-spacing: 2px;">CLICK THE FLAME TO BLOW</p>
+        </div>
+        <div id="final-blessing" style="display: none;">
+            <h1 class="script-font">Happy Birthday Pretty Woman!</h1>
+            <p class="cinematic-title">May your dreams take flight today.<br><br> This greeting ends here but my wishes are forever with you.</p>
+        </div>
+    </div>
+
+    <script>
+        const photoList = [
+            { url: "img1.jpeg", caption: "Sweet Memories." },
+            { url: "img2.jpeg", caption: "Passionate Girliee." },
+            { url: "img3.jpeg", caption: "One Selfie Please." },
+            { url: "img4.jpeg", caption: "Just Random Clicks." },
+            { url: "img5.jpeg", caption: "Candid." },
+            { url: "img6.jpeg", caption: "Knock Knock." },
+            { url: "img7.jpeg", caption: "Smile Please." },
+            { url: "img8.jpeg", caption: "Reading Time." },
+            { url: "img9.jpeg", caption: "Us." },
+            { url: "img10.jpeg", caption: "No caption needed." },
+        ];
+
+        
+        function transition(idx) {
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+
+    setTimeout(() => {
+        document.getElementById(`scene-${idx+1}`).classList.add('active');
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+
+    }, 800);
+}
+        function startExperience() {
+            document.getElementById('bgMusic').play();
+            transition(1);
+            setTimeout(typeWriter, 1000);
+        }
+
+        function typeWriter() {
+            const msg = "Some people enter our lives quietly, yet they leave the most beautiful footprints in our hearts. Happy Birthday to someone truly special...You are the reason I believe true friendship still exists. Just know wherever life takes us ...don't forget to smile (little free spirit) because yes you shine brighter when you smile .......I know you carry alot in yourself and I will never know your whole story just by one line you state...!!! ( Neither do I want to ...because at the end we all become stories right...) and dude I'm sorry i coudn't keep this friendship but  i really enjoy your company and I'm sorry that I'm bad at expressing my emotions sometimes but you genuinely mean a lot to me...!!! I hope in another life we will laugh, talk, and eat chips and ice cream like we use to do...!!! I wish you all the happiness in the world because you deserve it (future writer)...!!!I'm really glad to see the way you are enjoying your own company right now and the way you didn't change yourself whatever the scenarios are...(You are really brave and strong...) I hope you will always be like this because you are amazing just the way you are...!!!";
+            let i = 0; const el = document.getElementById('typewriter');
+            function type() {
+                if (i < msg.length) { el.innerHTML += msg.charAt(i); i++; setTimeout(type, 80); }
+                else { setTimeout(() => { transition(2); loadGallery(); }, 2000); }
+            }
+            type();
+        }
+
+        function loadGallery() {
+            const container = document.getElementById('gallery');
+            photoList.forEach((photo, i) => {
+                const pol = document.createElement('div');
+                pol.className = 'polaroid';
+                pol.style.setProperty('--r', `${(Math.random() * 8 - 4)}deg`);
+                pol.innerHTML = `<img src="${photo.url}"><p style="color:black; margin:8px 0 0 0; font-family:'Dancing Script';">${photo.caption}</p>`;
+                container.appendChild(pol);
+                setTimeout(() => pol.classList.add('show'), i * 1000);
+            });
+            setTimeout(() => transition(3), 12000);
+        }
+
+        const video = document.getElementById('birthdayVideo');
+        const progressFill = document.getElementById('progress-fill');
+        const videoTime = document.getElementById('video-time');
+
+        function playVideo() {
+            document.getElementById('video-overlay').style.display = 'none';
+            document.getElementById('next-from-vid').style.display = 'inline-block';
+            video.play();
+        }
+
+        video.ontimeupdate = () => {
+            const pct = (video.currentTime / video.duration) * 100;
+            progressFill.style.width = pct + '%';
+            const cur = Math.floor(video.currentTime);
+            const dur = Math.floor(video.duration || 0);
+            videoTime.innerText = `${Math.floor(cur/60)}:${(cur%60).toString().padStart(2,'0')} / ${Math.floor(dur/60)}:${(dur%60).toString().padStart(2,'0')}`;
+        };
+
+        let clicks = 0;
+        function openGift() {
+            clicks++;
+            const gift = document.getElementById('gift');
+            if (clicks < 3) { gift.style.transform = `scale(${1 + clicks*0.1})`; return; }
+            gift.style.display = 'none';
+            document.getElementById('gift-hint').style.display = 'none';
+            document.getElementById('hidden-letter').style.display = 'block';
+        }
+
+        function blowCandle() {
+            const flame = document.getElementById('flame');
+            if(flame.classList.contains('out')) return;
+            flame.classList.add('out');
+            spawnSmoke();
+            setTimeout(() => {
+                document.getElementById('wish-box').style.display = 'none';
+                const final = document.getElementById('final-blessing');
+                final.style.display = 'block';
+            }, 3000);
+        }
+
+        function spawnSmoke() {
+            const container = document.querySelector('.cake-container');
+            for(let i=0; i<18; i++) {
+                const s = document.createElement('div');
+                s.className = 'smoke-p';
+                s.style.width = s.style.height = (Math.random() * 60 + 40) + 'px';
+                s.style.left = '50%'; s.style.bottom = '230px';
+                container.appendChild(s);
+                s.animate([
+                    { opacity: 0, transform: 'translateX(-50%) translateY(0) scale(1)' },
+                    { opacity: 0.9, transform: `translateX(${(Math.random()-0.5)*180}px) translateY(-160px) scale(2.5)`, offset: 0.2 },
+                    { opacity: 0, transform: `translateX(${(Math.random()-0.5)*350}px) translateY(-450px) scale(7)` }
+                ], { duration: 4000, fill: 'forwards' });
+            }
+        }
+
+        // --- STAR ENGINE ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        function init() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            stars = Array(150).fill().map(() => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, s: Math.random() * 2, o: Math.random() }));
+        }
+        function draw() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            stars.forEach(s => {
+                ctx.fillStyle = `rgba(212, 175, 55, ${s.o})`;
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI*2); ctx.fill();
+                s.y -= 0.3; if(s.y < 0) s.y = canvas.height;
+            });
+            requestAnimationFrame(draw);
+        }
+        window.addEventListener('resize', init);
+        init(); draw();
+    </script>
+</body>
+</html>
